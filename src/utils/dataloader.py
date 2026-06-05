@@ -38,11 +38,6 @@ class AbstractDataLoader(object):
         self.logger = getLogger()
         self.dataset = dataset
         self.dataset_bk = self.dataset.copy(self.dataset.df)
-        # if config['model_type'] == ModelType.GENERAL:
-        #     self.dataset.df.drop(self.dataset.ts_id, inplace=True, axis=1)
-        # elif config['model_type'] == ModelType.SEQUENTIAL:
-        #     # sort instances
-        #     pass
         self.additional_dataset = additional_dataset
         self.batch_size = batch_size
         self.step = batch_size
@@ -280,7 +275,7 @@ class TrainDataLoader(AbstractDataLoader):
             k = set()
             for m in j:
                 k |= b2a_dict.get(m, set()).copy()
-            k.discard(i)                        # remove myself
+            k.discard(i)                       
             ret_dict[i] = k
         return ret_dict
 

@@ -10,7 +10,6 @@ from torch.nn.utils.rnn import pad_sequence
 from utils.utils import get_local_time
 
 
-# These metrics are typical in topk recommendations
 topk_metrics = {metric.lower(): metric for metric in ['Recall', 'Recall2', 'Precision', 'NDCG', 'MAP']}
 
 
@@ -68,7 +67,6 @@ class TopKEvaluator(object):
         pos_items = eval_data.get_eval_items()
         pos_len_list = eval_data.get_eval_len_list()
         topk_index = torch.cat(batch_matrix_list, dim=0).cpu().numpy()
-        # if save recommendation result?
         if self.save_recom_result and is_test:
             dataset_name = self.config['dataset']
             model_name = self.config['model']
@@ -84,29 +82,23 @@ class TopKEvaluator(object):
             x_df = x_df.astype(int)
             x_df.to_csv(file_path, sep='\t', index=False)
         assert len(pos_len_list) == len(topk_index)
-        # if recom right?
         bool_rec_matrix = []
         for m, n in zip(pos_items, topk_index):
             bool_rec_matrix.append([True if i in m else False for i in n])
         bool_rec_matrix = np.asarray(bool_rec_matrix)
 
-        ### add for per-user metrics ### 
-
         ks = sorted(self.topk)
         target_k = 20 if 20 in ks else ks[-1]
 
-        # 유저별 hit matrix 이미 있음
         hits_cum = np.cumsum(bool_rec_matrix.astype(np.float32), axis=1)
         pos_len_arr = np.array(pos_len_list, dtype=np.float32)
         pos_len_arr_safe = np.where(pos_len_arr > 0, pos_len_arr, 1.0)
 
-        # per-user Recall@k
         per_user_recall = hits_cum[:, target_k - 1] / pos_len_arr_safe
         per_user_recall = np.where(pos_len_arr > 0, per_user_recall, 0.0)
 
-        # per-user NDCG@k  (여기 슬라이스 추가!)
         log2_denom = 1.0 / np.log2(np.arange(2, target_k + 2, dtype=np.float32))
-        bm_k = bool_rec_matrix[:, :target_k].astype(np.float32)  # <-- slice to target_k
+        bm_k = bool_rec_matrix[:, :target_k].astype(np.float32)  
         dcg_cum = np.cumsum(bm_k * log2_denom, axis=1)
 
         def ideal_dcg(L, k):
@@ -118,7 +110,6 @@ class TopKEvaluator(object):
         per_user_ndcg = np.divide(dcg_cum[:, target_k - 1], np.maximum(idcg_per_user, 1e-12))
         per_user_ndcg = np.where(pos_len_arr > 0, per_user_ndcg, 0.0)
 
-        # 저장
         user_ids = eval_data.get_eval_users()
         df = pd.DataFrame({
             "user_id": user_ids,
@@ -137,9 +128,6 @@ class TopKEvaluator(object):
 
         print(f"[INFO] Saved per-user metrics for k={target_k}")
 
-        ### add for per-user metrics ### 
-
-        # get metrics
         metric_dict = {}
         result_list = self._calculate_metrics(pos_len_list, bool_rec_matrix)
         for metric, value in zip(self.metrics, result_list):
@@ -149,20 +137,17 @@ class TopKEvaluator(object):
         return metric_dict
 
     def _check_args(self):
-        # Check metrics
         if isinstance(self.metrics, (str, list)):
             if isinstance(self.metrics, str):
                 self.metrics = [self.metrics]
         else:
             raise TypeError('metrics must be str or list')
 
-        # Convert metric to lowercase
         for m in self.metrics:
             if m.lower() not in topk_metrics:
                 raise ValueError("There is no user grouped topk metric named {}!".format(m))
         self.metrics = [metric.lower() for metric in self.metrics]
 
-        # Check topk:
         if isinstance(self.topk, (int, list)):
             if isinstance(self.topk, int):
                 self.topk = [self.topk]

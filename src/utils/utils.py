@@ -96,22 +96,11 @@ def early_stopping(value, best, cur_step, max_step, bigger=True):
 
 
 def dict2str(result_dict):
-    r""" convert result dict to str
-
-    Args:
-        result_dict (dict): result dict
-
-    Returns:
-        str: result str
-    """
 
     result_str = ''
     for metric, value in result_dict.items():
         result_str += str(metric) + ': ' + '%.04f' % value + '    '
     return result_str
-
-
-############ LATTICE Utilities #########
 
 def build_knn_neighbourhood(adj, topk):
     knn_val, knn_ind = torch.topk(adj, topk, dim=-1)

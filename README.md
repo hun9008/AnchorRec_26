@@ -1,4 +1,4 @@
-# Anchored Alignment: Preventing Positional Collapse in Multimodal Recommender Systems
+# AnchorRec: Preventing Positional Collapse in Multimodal Recommendation via Indirect Alignment
 
 ## Code Introduction
 
